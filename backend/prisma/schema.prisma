@@ -1,0 +1,267 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PATIENT
+  CHW
+  PROVIDER
+  ADMIN
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWED
+  ESCALATED
+  RESOLVED
+}
+
+enum ConsultationStatus {
+  SCHEDULED
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  firstName     String
+  lastName      String
+  phone         String?
+  role          UserRole @default(PATIENT)
+  language      String   @default("en")
+  district      String?
+  avatar        String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  appointmentsAsPatient   Appointment[]        @relation("PatientAppointments")
+  appointmentsAsProvider  Appointment[]        @relation("ProviderAppointments")
+  medications             Medication[]
+  pregnancyRecords        PregnancyRecord[]
+  moodEntries             MoodEntry[]
+  consultationsAsPatient  Consultation[]       @relation("PatientConsultations")
+  consultationsAsProvider Consultation[]       @relation("ProviderConsultations")
+  chatMessages            ChatMessage[]
+  diseaseReports          DiseaseReport[]
+  healthTipsRead          HealthTipRead[]
+  notifications           Notification[]
+  symptomChecks           SymptomCheck[]
+}
+
+model HealthFacility {
+  id          String   @id @default(uuid())
+  name        String
+  type        String
+  district    String
+  address     String
+  phone       String
+  latitude    Float?
+  longitude   Float?
+  services    String
+  isEmergency Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  appointments Appointment[]
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  patientId   String
+  providerId  String?
+  facilityId  String?
+  date        DateTime
+  time        String
+  reason      String
+  status      AppointmentStatus @default(PENDING)
+  notes       String?
+  reminderSent Boolean          @default(false)
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  patient  User            @relation("PatientAppointments", fields: [patientId], references: [id])
+  provider User?           @relation("ProviderAppointments", fields: [providerId], references: [id])
+  facility HealthFacility? @relation(fields: [facilityId], references: [id])
+}
+
+model Medication {
+  id          String   @id @default(uuid())
+  userId      String
+  name        String
+  dosage      String
+  frequency   String
+  times       String
+  startDate   DateTime
+  endDate     DateTime?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  user  User              @relation(fields: [userId], references: [id])
+  logs  MedicationLog[]
+}
+
+model MedicationLog {
+  id           String   @id @default(uuid())
+  medicationId String
+  takenAt      DateTime @default(now())
+  taken        Boolean  @default(true)
+
+  medication Medication @relation(fields: [medicationId], references: [id])
+}
+
+model PregnancyRecord {
+  id              String   @id @default(uuid())
+  userId          String
+  dueDate         DateTime
+  lastPeriod      DateTime?
+  currentWeek     Int      @default(1)
+  weight          Float?
+  notes           String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id])
+  vaccinations Vaccination[]
+}
+
+model Vaccination {
+  id                String   @id @default(uuid())
+  pregnancyRecordId String?
+  childName         String?
+  vaccineName       String
+  scheduledDate     DateTime
+  completedDate     DateTime?
+  status            String   @default("scheduled")
+  notes             String?
+
+  pregnancyRecord PregnancyRecord? @relation(fields: [pregnancyRecordId], references: [id])
+}
+
+model MoodEntry {
+  id        String   @id @default(uuid())
+  userId    String
+  mood      Int
+  stress    Int?
+  sleep     Int?
+  notes     String?
+  date      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Consultation {
+  id         String             @id @default(uuid())
+  patientId  String
+  providerId String
+  status     ConsultationStatus @default(SCHEDULED)
+  scheduledAt DateTime?
+  startedAt  DateTime?
+  endedAt    DateTime?
+  notes      String?
+  createdAt  DateTime           @default(now())
+
+  patient  User          @relation("PatientConsultations", fields: [patientId], references: [id])
+  provider User          @relation("ProviderConsultations", fields: [providerId], references: [id])
+  messages ChatMessage[]
+}
+
+model ChatMessage {
+  id             String   @id @default(uuid())
+  consultationId String?
+  userId         String
+  content        String
+  isAI           Boolean  @default(false)
+  language       String   @default("en")
+  createdAt      DateTime @default(now())
+
+  consultation Consultation? @relation(fields: [consultationId], references: [id])
+  user         User          @relation(fields: [userId], references: [id])
+}
+
+model DiseaseReport {
+  id          String       @id @default(uuid())
+  userId      String
+  symptoms    String
+  location    String
+  district    String
+  description String?
+  status      ReportStatus @default(PENDING)
+  severity    String       @default("medium")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model SymptomCheck {
+  id          String   @id @default(uuid())
+  userId      String
+  symptoms    String
+  conditions  String
+  nextSteps   String
+  urgency     String
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model HealthTip {
+  id          String   @id @default(uuid())
+  title       String
+  titleRw     String?
+  content     String
+  contentRw   String?
+  category    String
+  targetRole  String   @default("all")
+  createdAt   DateTime @default(now())
+
+  reads HealthTipRead[]
+}
+
+model HealthTipRead {
+  id        String   @id @default(uuid())
+  userId    String
+  tipId     String
+  readAt    DateTime @default(now())
+
+  user User      @relation(fields: [userId], references: [id])
+  tip  HealthTip @relation(fields: [tipId], references: [id])
+
+  @@unique([userId, tipId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  title     String
+  message   String
+  type      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model EmergencyContact {
+  id        String @id @default(uuid())
+  name      String
+  phone     String
+  type      String
+  district  String?
+  isActive  Boolean @default(true)
+}

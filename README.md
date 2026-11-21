@@ -8,7 +8,7 @@ Built for the **Cursor HACKATHON 2026**.
 
 | Module | Description |
 |--------|-------------|
-| **Authentication** | Role-based login for Patients, CHWs, Providers, and Admins |
+| **Authentication** | Role-based login for Patients, CHWs, Providers, and Admins, with password reset |
 | **AI Symptom Checker** | Suggests possible conditions and recommended next steps |
 | **Health Chatbot** | Bilingual (English & Kinyarwanda) health Q&A |
 | **Appointments** | Book clinics/hospitals with reminders |
@@ -46,6 +46,8 @@ npm run dev
 
 - **Frontend:** http://localhost:5173
 - **Backend API:** http://localhost:5000
+
+In development, use **Forgot password?** on the sign-in page. The reset link appears on screen and expires after 30 minutes. Production password resets require an email delivery provider; the endpoint returns a setup message until one is configured.
 
 ### Demo Accounts
 
@@ -103,6 +105,8 @@ healthconnect-rwanda/
 |-------|-------------|
 | `POST /api/auth/register` | User registration |
 | `POST /api/auth/login` | Login |
+| `POST /api/auth/forgot-password` | Request a password reset link (development only until email delivery is configured) |
+| `POST /api/auth/reset-password` | Set a new password using a one-use reset token |
 | `POST /api/ai/symptom-check` | AI symptom analysis |
 | `POST /api/ai/chat` | Health chatbot |
 | `GET/POST /api/appointments` | Appointment management |

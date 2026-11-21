@@ -20,8 +20,15 @@ export default function LoginPage() {
     try {
       await login(email, password);
       navigate('/dashboard');
-    } catch {
-      setError('Invalid email or password');
+    } catch (err: unknown) {
+      const error = err as { response?: { status?: number; data?: { error?: string } }; request?: unknown };
+      if (!error.response) {
+        setError('Cannot reach the HealthConnect server. Make sure the backend is running, then try again.');
+      } else if (error.response.status === 401) {
+        setError('Invalid email or password. If registration failed, this account may not have been created.');
+      } else {
+        setError(error.response.data?.error || 'The server could not sign you in. Check that the database is set up and try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -79,6 +86,9 @@ export default function LoginPage() {
                 <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 btn-ghost p-1" onClick={() => setShowPassword(!showPassword)}>
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
+              </div>
+              <div className="text-right mt-2">
+                <Link to="/forgot-password" className="text-sm font-semibold hover:underline" style={{ color: 'var(--sidebar-text-active)' }}>Forgot password?</Link>
               </div>
             </div>
 

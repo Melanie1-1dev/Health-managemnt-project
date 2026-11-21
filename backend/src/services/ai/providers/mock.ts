@@ -6,7 +6,7 @@ import type {
   ChatResult,
   HealthTipInput,
   HealthTipResult,
-} from './index.js';
+} from '../index.js';
 
 const SYMPTOM_DB: Record<string, { conditions: string[]; urgency: SymptomCheckResult['urgency'] }> = {
   fever: { conditions: ['Malaria', 'Typhoid', 'Common Cold', 'COVID-19'], urgency: 'medium' },
